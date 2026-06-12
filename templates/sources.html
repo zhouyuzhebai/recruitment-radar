@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>数据源管理</h1>
+    <p>维护央国企名单、招聘入口、采集方式和链接复核结果。复核 harness 会标记跳转、404、错误页和疑似迁移页面。</p>
+  </div>
+  <form method="post" action="/verify/sources" class="inline-form">
+    <input type="hidden" name="limit" value="20">
+    <button class="primary" type="submit">复核最近 20 个源</button>
+  </form>
+</header>
+
+<section class="metric-grid source-metrics">
+  <div class="metric"><span>公司源总数</span><strong>{{ summary.sources }}</strong></div>
+  <div class="metric"><span>已启用</span><strong>{{ summary.enabled }}</strong></div>
+  <div class="metric"><span>有招聘入口</span><strong>{{ summary.with_url }}</strong></div>
+  <div class="metric"><span>待补入口</span><strong>{{ summary.without_url }}</strong></div>
+  <div class="metric"><span>开放公司</span><strong>{{ summary.open_companies }}</strong></div>
+  <div class="metric"><span>待确认招聘</span><strong>{{ summary.pending_jobs }}</strong></div>
+  <div class="metric"><span>复核异常</span><strong>{{ summary.link_warnings }}</strong></div>
+</section>
+
+<section class="two-col">
+  <div class="panel">
+    <h2>公司源行业分布</h2>
+    {% set max_industry = (industry_counts | map(attribute='count') | list | max) if industry_counts else 1 %}
+    {% for item in industry_counts %}
+      <div class="bar-row">
+        <span>{{ item.industry }}</span>
+        <div class="bar"><i style="width: {{ (item.count / max_industry * 100) | round(0, 'floor') }}%"></i></div>
+        <b>{{ item.count }}</b>
+      </div>
+    {% endfor %}
+  </div>
+  <div class="panel">
+    <h2>招聘记录状态</h2>
+    {% set max_status = (status_counts | map(attribute='count') | list | max) if status_counts else 1 %}
+    {% for item in status_counts %}
+      <div class="bar-row">
+        <span>{{ item.status }}</span>
+        <div class="bar"><i style="width: {{ (item.count / max_status * 100) | round(0, 'floor') }}%"></i></div>
+        <b>{{ item.count }}</b>
+      </div>
+    {% else %}
+      <div class="empty">暂无招聘记录状态数据。</div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="panel">
+  <h2>新增/更新公司源</h2>
+  <form method="post" action="/sources/create" class="form-grid compact">
+    <label>公司名<input name="name" required></label>
+    <label>行业<input name="industry" required placeholder="电力能源/银行金融/通信科技"></label>
+    <label>官网<input name="website_url"></label>
+    <label>招聘入口<input name="career_url"></label>
+    <label>采集方式
+      <select name="source_mode">
+        <option value="manual">人工确认</option>
+        <option value="static">静态页面</option>
+        <option value="playwright">动态页面</option>
+        <option value="search">搜索发现</option>
+      </select>
+    </label>
+    <label>备注<input name="notes"></label>
+    <button class="primary" type="submit">保存公司源</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>最近链接复核</h2>
+  {% for check in recent_checks %}
+    <div class="log-row">
+      <span class="check-badge {{ check.result }}">{{ check.result }}</span>
+      <strong>{{ check.company_name or "招聘记录" }}</strong>
+      <p>{{ check.reason }}{% if check.final_url %}；最终地址：{{ check.final_url }}{% endif %}</p>
+      <small>{{ check.created_at }}</small>
+    </div>
+  {% else %}
+    <div class="empty">暂无复核记录。可以点击上方批量复核或单个公司复核。</div>
+  {% endfor %}
+</section>
+
+<section class="panel">
+  <h2>第一批央国企公司池</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>公司</th>
+        <th>行业</th>
+        <th>招聘入口</th>
+        <th>方式</th>
+        <th>最近复核</th>
+        <th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for company in companies %}
+      <tr>
+        <td>{{ company.name }}</td>
+        <td>{{ company.industry }}</td>
+        <td>
+          {% if company.career_url %}
+            <a href="{{ company.career_url }}" target="_blank">{{ company.career_url }}</a>
+          {% else %}
+            <span class="muted">待补充</span>
+          {% endif %}
+        </td>
+        <td>{{ company.source_mode }}</td>
+        <td>
+          {% if company.last_check_result %}
+            <span class="check-badge {{ company.last_check_result }}">{{ company.last_check_result }}</span>
+            <small>{{ company.last_check_reason }}</small>
+          {% else %}
+            <span class="muted">未复核</span>
+          {% endif %}
+        </td>
+        <td class="button-cell">
+          <form method="post" action="/verify/company/{{ company.id }}">
+            <button type="submit">复核链接</button>
+          </form>
+          <form method="post" action="/crawl/company/{{ company.id }}">
+            <button type="submit">基础抓取</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

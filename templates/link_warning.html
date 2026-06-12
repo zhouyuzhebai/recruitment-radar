@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>链接需要复核</h1>
+    <p>系统在跳转前发现该招聘链接可能已跳转、迁移或变成错误页，已记录到复核日志。</p>
+  </div>
+</header>
+
+<section class="panel warning-panel">
+  <h2>{{ job.company_name }} - {{ job.title }}</h2>
+  <div class="detail-grid">
+    <span>原始链接</span><p>{{ check.checked_url }}</p>
+    <span>最终地址</span><p>{{ check.final_url or "未获取" }}</p>
+    <span>HTTP 状态</span><p>{{ check.http_status or "未知" }}</p>
+    <span>复核结果</span><p><b class="check-badge {{ check.result }}">{{ check.result }}</b> {{ check.reason }}</p>
+  </div>
+  <div class="actions">
+    <a class="primary" href="/go/{{ job.id }}?force=1" target="_blank">仍然打开原链接</a>
+    <a href="/manual">去人工确认中心</a>
+    <a href="/sources">查看复核日志</a>
+  </div>
+</section>
+{% endblock %}

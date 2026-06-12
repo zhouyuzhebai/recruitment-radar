@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>项目流程</h1>
+    <p>按落地顺序拆分项目模块。你可以逐个板块看现状、输入输出和下一步建议。</p>
+  </div>
+</header>
+
+<section class="flow-rail">
+  {% for module in modules %}
+  <article class="flow-card">
+    <div class="flow-number">{{ module.order }}</div>
+    <div class="flow-body">
+      <div class="flow-title-row">
+        <h2>{{ module.name }}</h2>
+        <span class="flow-status">{{ module.status }}</span>
+      </div>
+      <p class="flow-goal">{{ module.goal }}</p>
+      <div class="flow-fields">
+        <div><strong>输入</strong><span>{{ module.inputs }}</span></div>
+        <div><strong>输出</strong><span>{{ module.outputs }}</span></div>
+        <div><strong>下一步</strong><span>{{ module.next_steps }}</span></div>
+      </div>
+      {% if module.href != "#" %}
+      <a class="primary" href="{{ module.href }}">查看这个板块</a>
+      {% else %}
+      <span class="muted">该板块稍后开发</span>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>统计看板</h1>
+    <p>查看开放招聘、行业分布、点击热度和采集情况。</p>
+  </div>
+</header>
+
+<section class="metric-grid">
+  <div class="metric"><span>公司源</span><strong>{{ summary.companies }}</strong></div>
+  <div class="metric"><span>招聘记录</span><strong>{{ summary.jobs }}</strong></div>
+  <div class="metric"><span>开放中</span><strong>{{ summary.open_jobs }}</strong></div>
+  <div class="metric"><span>总点击</span><strong>{{ summary.clicks }}</strong></div>
+</section>
+
+<section class="two-col">
+  <div class="panel">
+    <h2>行业分布</h2>
+    {% for item in industries %}
+      <div class="bar-row">
+        <span>{{ item.industry }}</span>
+        <div class="bar"><i style="width: {{ [item.job_count * 12, 100] | min }}%"></i></div>
+        <b>{{ item.job_count }}</b>
+      </div>
+    {% endfor %}
+  </div>
+  <div class="panel">
+    <h2>热门招聘</h2>
+    {% for job in hot_jobs %}
+      <div class="list-row">
+        <div>
+          <strong>{{ job.company_name }}</strong>
+          <small>{{ job.title }}</small>
+        </div>
+        <span>{{ job.clicks }} 次</span>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="panel">
+  <h2>最近采集日志</h2>
+  {% for log in recent_logs %}
+    <div class="log-row">
+      <span class="{{ log.status }}">{{ log.status }}</span>
+      <strong>{{ log.company_name or "未知公司" }}</strong>
+      <p>{{ log.message }}</p>
+      <small>{{ log.created_at }}</small>
+    </div>
+  {% else %}
+    <div class="empty">暂无采集日志。</div>
+  {% endfor %}
+</section>
+{% endblock %}

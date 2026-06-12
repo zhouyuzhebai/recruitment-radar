@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>招聘大厅</h1>
+    <p>展示已收集的央国企应届生招聘信息，点击投递链接会自动记录热度。</p>
+  </div>
+  <a class="primary" href="/manual">新增招聘信息</a>
+</header>
+
+<form class="toolbar" method="get">
+  <input name="q" value="{{ filters.q }}" placeholder="搜索公司、标题、要求">
+  <select name="industry">
+    <option value="">全部行业</option>
+    {% for item in industries %}
+      <option value="{{ item.industry }}" {{ 'selected' if filters.industry == item.industry else '' }}>{{ item.industry }}</option>
+    {% endfor %}
+  </select>
+  <select name="status">
+    <option value="">全部状态</option>
+    {% for value in ["开放中", "待核验", "已截止", "抓取失败"] %}
+      <option value="{{ value }}" {{ 'selected' if filters.status == value else '' }}>{{ value }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit">筛选</button>
+</form>
+
+<section class="job-grid">
+  {% for job in jobs %}
+  <article class="job-card">
+    <div class="job-card-head">
+      <div>
+        <span class="tag">{{ job.industry or "未分类" }}</span>
+        <h2>{{ job.company_name }}</h2>
+      </div>
+      <span class="status {{ job.status }}">{{ job.status }}</span>
+    </div>
+    <h3>{{ job.title }}</h3>
+    <p>{{ job.requirements_summary or "暂无摘要，可在人工确认中心补充。" }}</p>
+    <div class="meta">
+      <span>届别：{{ job.target_graduates or "未识别" }}</span>
+      <span>城市：{{ job.cities or "未填写" }}</span>
+      <span>截止：{{ job.deadline or "未识别" }}</span>
+      <span>可信度：{{ job.credibility }}</span>
+      <span>点击：{{ job.clicks }}</span>
+      {% if job.last_link_result %}<span>链接复核：{{ job.last_link_result }} - {{ job.last_link_reason }}</span>{% endif %}
+    </div>
+    <div class="actions">
+      {% if job.source_url %}
+      <a class="primary" href="/go/{{ job.id }}" target="_blank">打开投递/公告</a>
+      {% endif %}
+      <a href="/manual">编辑确认</a>
+    </div>
+  </article>
+  {% else %}
+  <div class="empty">还没有招聘信息，可以先去人工确认中心录入一条。</div>
+  {% endfor %}
+</section>
+{% endblock %}

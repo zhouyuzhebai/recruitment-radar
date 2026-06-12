@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>人工确认中心</h1>
+    <p>用于处理转载线索、登录限制页面、官网抓取失败和你手动发现的招聘公告。</p>
+  </div>
+</header>
+
+<section class="two-col wide-left">
+  <div class="panel">
+    <h2>粘贴公告全文自动提取</h2>
+    <form method="post" action="/manual/preview" class="form-stack">
+      <input name="source_url" placeholder="来源链接，可选" value="{{ preview.source_url if preview else '' }}">
+      <textarea name="raw_text" rows="12" placeholder="把官网公告、公众号正文或转载帖子正文粘贴到这里">{{ preview.raw_text if preview else '' }}</textarea>
+      <button type="submit">提取字段</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    <h2>待确认线索</h2>
+    {% for item in pending %}
+      <div class="pending-row">
+        <strong>{{ item.company_name }}</strong>
+        <small>{{ item.title }}</small>
+        <form method="post" action="/jobs/{{ item.id }}/status">
+          <input type="hidden" name="status" value="开放中">
+          <input type="hidden" name="credibility" value="官方确认">
+          <button type="submit">确认有效</button>
+        </form>
+      </div>
+    {% else %}
+      <div class="empty">暂无待确认线索。</div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="panel">
+  <h2>录入/确认招聘信息</h2>
+  <form method="post" action="/manual/create" class="form-grid">
+    <label>选择公司
+      <select name="company_id">
+        <option value="0">手动填写公司</option>
+        {% for company in companies %}
+          <option value="{{ company.id }}">{{ company.industry }} - {{ company.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>手动公司名<input name="company_name" placeholder="未选择公司时填写"></label>
+    <label>招聘标题<input name="title" required value="{{ preview.title if preview else '' }}"></label>
+    <label>来源链接<input name="source_url" value="{{ preview.source_url if preview else '' }}"></label>
+    <label>来源类型
+      <select name="source_type">
+        {% for value in ["官网", "官方公众号", "国聘", "智联招聘", "小红书", "其他转载"] %}
+          <option value="{{ value }}">{{ value }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>可信度
+      <select name="credibility">
+        {% for value in ["官方确认", "平台确认", "转载线索", "待核验"] %}
+          <option value="{{ value }}">{{ value }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>适用届别<input name="target_graduates" value="{{ preview.target_graduates if preview else '' }}"></label>
+    <label>城市<input name="cities" placeholder="全国/北京/上海..."></label>
+    <label>专业要求<input name="majors"></label>
+    <label>截止日期<input name="deadline" value="{{ preview.deadline if preview else '' }}"></label>
+    <label>状态
+      <select name="status">
+        {% for value in ["开放中", "待核验", "已截止", "抓取失败"] %}
+          <option value="{{ value }}">{{ value }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="full">要求摘要<textarea name="requirements_summary" rows="4">{{ preview.requirements_summary if preview else '' }}</textarea></label>
+    <label class="full">原文<textarea name="raw_text" rows="7">{{ preview.raw_text if preview else '' }}</textarea></label>
+    <button class="primary" type="submit">保存到招聘大厅</button>
+  </form>
+</section>
+{% endblock %}
