@@ -121,48 +121,78 @@ def flow(request: Request):
 
 
 @app.get("/", response_class=HTMLResponse)
-def home(request: Request, industry: str = "", status: str = "", q: str = ""):
-    conditions = []
-    params = []
-    if industry:
-        conditions.append("COALESCE(c.industry, '') = ?")
-        params.append(industry)
-    if status:
-        conditions.append("r.status = ?")
-        params.append(status)
-    if q:
-        conditions.append("(r.company_name LIKE ? OR r.title LIKE ? OR r.requirements_summary LIKE ?)")
-        params.extend([f"%{q}%", f"%{q}%", f"%{q}%"])
-    where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
-    jobs = rows(
-        f"""
-        SELECT r.*, c.industry,
-               lc.result AS last_link_result,
-               lc.reason AS last_link_reason,
-               lc.final_url AS last_final_url
-        FROM recruitments r
-        LEFT JOIN companies c ON c.id = r.company_id OR c.name = r.company_name
-        LEFT JOIN link_checks lc ON lc.id = (
-            SELECT id FROM link_checks
-            WHERE recruitment_id = r.id
-            ORDER BY created_at DESC
-            LIMIT 1
-        )
-        {where}
-        ORDER BY
-            CASE r.status WHEN '开放中' THEN 0 WHEN '待核验' THEN 1 ELSE 2 END,
-            r.created_at DESC
-        """,
-        tuple(params),
+def home(request: Request, industry: str = "", status: str = "", q: str = "", link_status: str = "ok"):
+    industries = rows(
+        """
+        SELECT c.industry,
+               COUNT(DISTINCT c.id) AS company_count,
+               COUNT(r.id) AS job_count,
+               SUM(CASE WHEN r.status='开放中' THEN 1 ELSE 0 END) AS open_count,
+               SUM(CASE WHEN r.status='待核验' THEN 1 ELSE 0 END) AS pending_count
+        FROM companies c
+        LEFT JOIN recruitments r ON r.company_id = c.id OR r.company_name = c.name
+        GROUP BY c.industry
+        ORDER BY c.industry
+        """
     )
-    industries = rows("SELECT DISTINCT industry FROM companies ORDER BY industry")
+    has_filter = bool(industry or status or q)
+    jobs = []
+    if has_filter:
+        conditions = []
+        params = []
+        if industry:
+            conditions.append("COALESCE(c.industry, '') = ?")
+            params.append(industry)
+        if status:
+            conditions.append("r.status = ?")
+            params.append(status)
+        if q:
+            conditions.append("(r.company_name LIKE ? OR r.title LIKE ? OR r.requirements_summary LIKE ?)")
+            params.extend([f"%{q}%", f"%{q}%", f"%{q}%"])
+        if link_status == "ok":
+            conditions.append("(lc.result = 'ok' OR lc.result IS NULL)")
+        elif link_status == "review":
+            conditions.append("lc.result IN ('warning', 'failed')")
+        where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+        jobs = rows(
+            f"""
+            SELECT r.*, c.industry,
+                   c.website_url AS company_website_url,
+                   c.career_url AS company_career_url,
+                   lc.result AS last_link_result,
+                   lc.reason AS last_link_reason,
+                   lc.final_url AS last_final_url
+            FROM recruitments r
+            LEFT JOIN companies c ON c.id = r.company_id OR c.name = r.company_name
+            LEFT JOIN link_checks lc ON lc.id = (
+                SELECT id FROM link_checks
+                WHERE recruitment_id = r.id
+                ORDER BY created_at DESC
+                LIMIT 1
+            )
+            {where}
+            ORDER BY
+                CASE r.status WHEN '开放中' THEN 0 WHEN '待核验' THEN 1 ELSE 2 END,
+                r.created_at DESC
+            """,
+            tuple(params),
+        )
+    hall_summary = {
+        "total": row("SELECT COUNT(*) AS value FROM recruitments")["value"],
+        "open": row("SELECT COUNT(*) AS value FROM recruitments WHERE status='开放中'")["value"],
+        "pending": row("SELECT COUNT(*) AS value FROM recruitments WHERE status='待核验'")["value"],
+        "companies": row("SELECT COUNT(DISTINCT company_name) AS value FROM recruitments")["value"],
+        "clicks": row("SELECT COALESCE(SUM(clicks), 0) AS value FROM recruitments")["value"],
+    }
     return templates.TemplateResponse(
         "index.html",
         {
             "request": request,
             "jobs": jobs,
             "industries": industries,
-            "filters": {"industry": industry, "status": status, "q": q},
+            "filters": {"industry": industry, "status": status, "q": q, "link_status": link_status},
+            "hall_summary": hall_summary,
+            "has_filter": has_filter,
         },
     )
 

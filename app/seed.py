@@ -119,9 +119,51 @@ def seed() -> None:
                 INSERT INTO recruitments (
                     company_name, title, source_url, source_type, credibility,
                     target_graduates, cities, requirements_summary, deadline, status, raw_text
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 SAMPLE_JOBS,
+            )
+
+        companies = conn.execute(
+            """
+            SELECT id, name, career_url, website_url
+            FROM companies
+            WHERE COALESCE(career_url, '') <> ''
+            ORDER BY industry, name
+            """
+        ).fetchall()
+        for company in companies:
+            exists = conn.execute(
+                """
+                SELECT 1 FROM recruitments
+                WHERE company_name = ? AND source_url = ?
+                LIMIT 1
+                """,
+                (company["name"], company["career_url"]),
+            ).fetchone()
+            if exists:
+                continue
+            conn.execute(
+                """
+                INSERT INTO recruitments (
+                    company_id, company_name, title, source_url, source_type, credibility,
+                    target_graduates, cities, requirements_summary, deadline, status, raw_text
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    company["id"],
+                    company["name"],
+                    f"{company['name']}招聘官网入口待确认",
+                    (company["career_url"] or company["website_url"]),
+                    "招聘官网",
+                    "待核验",
+                    "应届生、择业期",
+                    "全国/以公告为准",
+                    "当前先指向公司官网或官方招聘入口，避免年度招聘专题页失效。具体岗位、招聘要求和截止日期后续通过官网公告或人工确认补充。",
+                    "",
+                    "待核验",
+                    "系统根据公司源自动生成的官网入口记录，用于招聘大厅集中查看和后续人工确认。",
+                ),
             )
 
 
