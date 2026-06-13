@@ -244,6 +244,43 @@ def stats(request: Request):
     )
 
 
+
+
+@app.get("/daily", response_class=HTMLResponse)
+def daily(request: Request):
+    latest_checks = rows(
+        """
+        SELECT lc.*, c.name AS company_name, c.industry
+        FROM link_checks lc
+        LEFT JOIN companies c ON c.id = lc.company_id
+        WHERE lc.id IN (
+            SELECT MAX(id) FROM link_checks
+            WHERE company_id IS NOT NULL AND recruitment_id IS NULL
+            GROUP BY company_id
+        )
+        ORDER BY lc.created_at DESC
+        """
+    )
+    summary = {
+        "checked": len(latest_checks),
+        "ok": sum(1 for item in latest_checks if item["result"] == "ok"),
+        "warning": sum(1 for item in latest_checks if item["result"] == "warning"),
+        "failed": sum(1 for item in latest_checks if item["result"] == "failed"),
+        "pending_jobs": row("SELECT COUNT(*) AS value FROM recruitments WHERE status='待核验'")["value"],
+        "open_jobs": row("SELECT COUNT(*) AS value FROM recruitments WHERE status='开放中'")["value"],
+    }
+    action_items = [item for item in latest_checks if item["result"] in {"warning", "failed"}][:20]
+    return templates.TemplateResponse(
+        "daily.html",
+        {
+            "request": request,
+            "summary": summary,
+            "latest_checks": latest_checks[:30],
+            "action_items": action_items,
+        },
+    )
+
+
 @app.get("/manual", response_class=HTMLResponse)
 def manual(request: Request):
     companies = rows("SELECT id, name, industry FROM companies ORDER BY industry, name")

@@ -851,3 +851,22 @@ td form {
   background: #fff;
   color: var(--primary);
 }
+
+
+.sources-table-wrap {
+  overflow-x: auto;
+}
+
+.panel table a {
+  overflow-wrap: anywhere;
+}
+
+.log-row p {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1100px) {
+  table {
+    min-width: 980px;
+  }
+}

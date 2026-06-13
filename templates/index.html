@@ -2,8 +2,8 @@
 {% block content %}
 <header class="page-header hall-header">
   <div>
-    <h1>招聘大厅</h1>
-    <p>先选择求职方向，再查看对应央国企官网入口。默认不展开全部信息，减少干扰。</p>
+    <h1>官方招聘入口库</h1>
+    <p>先选择求职方向，再查看对应央国企官方招聘入口。确认具体公告后再标记为开放招聘。</p>
   </div>
   <a class="primary" href="/manual">新增招聘信息</a>
 </header>
@@ -11,11 +11,11 @@
 <section class="hall-overview">
   <div class="overview-copy">
     <span>当前收录</span>
-    <strong>{{ hall_summary.companies }} 家央国企官网入口</strong>
+    <strong>{{ hall_summary.companies }} 家央国企招聘官网入口</strong>
     <p>其中 {{ hall_summary.pending }} 条需要人工确认，确认后再标记为开放中。</p>
   </div>
   <div class="overview-stats">
-    <div><b>{{ hall_summary.total }}</b><span>官网入口</span></div>
+    <div><b>{{ hall_summary.total }}</b><span>招聘官网入口</span></div>
     <div><b>{{ hall_summary.open }}</b><span>开放中</span></div>
     <div><b>{{ hall_summary.clicks }}</b><span>点击量</span></div>
   </div>
@@ -63,7 +63,7 @@
 <section class="result-header">
   <div>
     <h2>{{ filters.industry or "搜索结果" }}</h2>
-    <p>共找到 {{ jobs | length }} 条官网入口。默认只展示复核可访问或尚未复核的入口；失效、404、疑似迁移入口请切到“待复核链接”。</p>
+    <p>共找到 {{ jobs | length }} 条官方入口。默认只展示复核可访问或尚未复核的入口；失效、404、疑似迁移入口请切到“待复核链接”。</p>
   </div>
 </section>
 
@@ -87,9 +87,9 @@
         <div><dt>截止</dt><dd>{{ job.deadline or "未识别" }}</dd></div>
         <div><dt>点击</dt><dd>{{ job.clicks }}</dd></div>
       </dl>
-      {% if job.last_link_result %}
-      <small class="link-note">链接复核：{{ job.last_link_result }} - {{ job.last_link_reason }}</small>
-      {% endif %}
+      <small class="link-note">
+        链接状态：{% if job.last_link_result %}{{ job.last_link_result }} - {{ job.last_link_reason }}{% else %}未复核{% endif %}
+      </small>
       <div class="actions compact-actions">
         {% if job.source_url %}<a class="primary" href="/go/{{ job.id }}" target="_blank">打开招聘官网</a>{% endif %}
         {% if job.company_website_url %}<a href="{{ job.company_website_url }}" target="_blank">公司官网</a>{% endif %}
@@ -98,13 +98,13 @@
     </div>
   </article>
   {% else %}
-  <div class="empty">当前方向暂无官网入口，可以去数据源管理或人工确认中心补充。</div>
+  <div class="empty">当前方向暂无招聘官网入口，可以去数据源管理或人工确认中心补充。</div>
   {% endfor %}
 </section>
 {% else %}
 <section class="empty-state-large">
-  <h2>请选择一个方向开始查看</h2>
-  <p>例如电力能源、银行金融、通信科技、建筑交通。选择后才会展开对应央国企官网入口。</p>
+  <h2>请选择一个方向查看官方招聘入口</h2>
+  <p>例如电力能源、银行金融、通信科技、建筑交通。选择后才会展开对应央国企招聘官网和公司官网。</p>
 </section>
 {% endif %}
 {% endblock %}
