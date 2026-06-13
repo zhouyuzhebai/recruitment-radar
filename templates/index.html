@@ -1,59 +1,110 @@
 {% extends "base.html" %}
 {% block content %}
-<header class="page-header">
+<header class="page-header hall-header">
   <div>
-    <h1>招聘大厅</h1>
-    <p>展示已收集的央国企应届生招聘信息，点击投递链接会自动记录热度。</p>
+    <h1>官方招聘入口库</h1>
+    <p>先选择求职方向，再查看对应央国企官方招聘入口。确认具体公告后再标记为开放招聘。</p>
   </div>
   <a class="primary" href="/manual">新增招聘信息</a>
 </header>
 
-<form class="toolbar" method="get">
-  <input name="q" value="{{ filters.q }}" placeholder="搜索公司、标题、要求">
-  <select name="industry">
-    <option value="">全部行业</option>
-    {% for item in industries %}
-      <option value="{{ item.industry }}" {{ 'selected' if filters.industry == item.industry else '' }}>{{ item.industry }}</option>
-    {% endfor %}
-  </select>
-  <select name="status">
-    <option value="">全部状态</option>
-    {% for value in ["开放中", "待核验", "已截止", "抓取失败"] %}
-      <option value="{{ value }}" {{ 'selected' if filters.status == value else '' }}>{{ value }}</option>
-    {% endfor %}
-  </select>
-  <button type="submit">筛选</button>
-</form>
+<section class="hall-overview">
+  <div class="overview-copy">
+    <span>当前收录</span>
+    <strong>{{ hall_summary.companies }} 家央国企招聘官网入口</strong>
+    <p>其中 {{ hall_summary.pending }} 条需要人工确认，确认后再标记为开放中。</p>
+  </div>
+  <div class="overview-stats">
+    <div><b>{{ hall_summary.total }}</b><span>招聘官网入口</span></div>
+    <div><b>{{ hall_summary.open }}</b><span>开放中</span></div>
+    <div><b>{{ hall_summary.clicks }}</b><span>点击量</span></div>
+  </div>
+</section>
 
-<section class="job-grid">
+<section class="direction-section">
+  <div class="section-title-row">
+    <div>
+      <h2>选择方向</h2>
+      <p>点击一个方向后，下方只显示对应公司招聘信息。</p>
+    </div>
+    {% if has_filter %}<a href="/" class="reset-link">清空选择</a>{% endif %}
+  </div>
+  <div class="direction-grid">
+    {% for item in industries %}
+      <a class="direction-card {{ 'selected' if filters.industry == item.industry else '' }}" href="/?industry={{ item.industry | urlencode }}&link_status=ok">
+        <span>{{ item.industry }}</span>
+        <strong>{{ item.company_count }} 家公司</strong>
+        <small>{{ item.job_count or 0 }} 个入口，{{ item.pending_count or 0 }} 条待核验</small>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+
+{% if has_filter %}
+<section class="search-panel">
+  <form class="toolbar hall-toolbar" method="get">
+    <input type="hidden" name="industry" value="{{ filters.industry }}">
+    <input name="q" value="{{ filters.q }}" placeholder="在当前方向内搜索公司、标题、要求">
+    <select name="status">
+      <option value="">全部状态</option>
+      {% for value in ["开放中", "待核验", "已截止", "抓取失败"] %}
+        <option value="{{ value }}" {{ 'selected' if filters.status == value else '' }}>{{ value }}</option>
+      {% endfor %}
+    </select>
+    <select name="link_status">
+      <option value="ok" {{ 'selected' if filters.link_status == 'ok' else '' }}>只看可访问</option>
+      <option value="review" {{ 'selected' if filters.link_status == 'review' else '' }}>待复核链接</option>
+      <option value="all" {{ 'selected' if filters.link_status == 'all' else '' }}>全部链接</option>
+    </select>
+    <button type="submit">筛选</button>
+  </form>
+</section>
+
+<section class="result-header">
+  <div>
+    <h2>{{ filters.industry or "搜索结果" }}</h2>
+    <p>共找到 {{ jobs | length }} 条官方入口。默认只展示复核可访问或尚未复核的入口；失效、404、疑似迁移入口请切到“待复核链接”。</p>
+  </div>
+</section>
+
+<section class="job-list-clean">
   {% for job in jobs %}
-  <article class="job-card">
-    <div class="job-card-head">
-      <div>
+  <article class="job-row-card">
+    <div class="job-main">
+      <div class="job-company-line">
         <span class="tag">{{ job.industry or "未分类" }}</span>
-        <h2>{{ job.company_name }}</h2>
+        <span class="status {{ job.status }}">{{ job.status }}</span>
+        <span class="credibility">{{ job.credibility }}</span>
       </div>
-      <span class="status {{ job.status }}">{{ job.status }}</span>
+      <h3>{{ job.company_name }}</h3>
+      <p>{{ job.title }}</p>
+      <div class="job-summary">{{ job.requirements_summary or "暂无摘要，可在人工确认中心补充。" }}</div>
     </div>
-    <h3>{{ job.title }}</h3>
-    <p>{{ job.requirements_summary or "暂无摘要，可在人工确认中心补充。" }}</p>
-    <div class="meta">
-      <span>届别：{{ job.target_graduates or "未识别" }}</span>
-      <span>城市：{{ job.cities or "未填写" }}</span>
-      <span>截止：{{ job.deadline or "未识别" }}</span>
-      <span>可信度：{{ job.credibility }}</span>
-      <span>点击：{{ job.clicks }}</span>
-      {% if job.last_link_result %}<span>链接复核：{{ job.last_link_result }} - {{ job.last_link_reason }}</span>{% endif %}
-    </div>
-    <div class="actions">
-      {% if job.source_url %}
-      <a class="primary" href="/go/{{ job.id }}" target="_blank">打开投递/公告</a>
-      {% endif %}
-      <a href="/manual">编辑确认</a>
+    <div class="job-side">
+      <dl>
+        <div><dt>届别</dt><dd>{{ job.target_graduates or "未识别" }}</dd></div>
+        <div><dt>城市</dt><dd>{{ job.cities or "未填写" }}</dd></div>
+        <div><dt>截止</dt><dd>{{ job.deadline or "未识别" }}</dd></div>
+        <div><dt>点击</dt><dd>{{ job.clicks }}</dd></div>
+      </dl>
+      <small class="link-note">
+        链接状态：{% if job.last_link_result %}{{ job.last_link_result }} - {{ job.last_link_reason }}{% else %}未复核{% endif %}
+      </small>
+      <div class="actions compact-actions">
+        {% if job.source_url %}<a class="primary" href="/go/{{ job.id }}" target="_blank">打开招聘官网</a>{% endif %}
+        {% if job.company_website_url %}<a href="{{ job.company_website_url }}" target="_blank">公司官网</a>{% endif %}
+        <a href="/manual">人工确认</a>
+      </div>
     </div>
   </article>
   {% else %}
-  <div class="empty">还没有招聘信息，可以先去人工确认中心录入一条。</div>
+  <div class="empty">当前方向暂无招聘官网入口，可以去数据源管理或人工确认中心补充。</div>
   {% endfor %}
 </section>
+{% else %}
+<section class="empty-state-large">
+  <h2>请选择一个方向查看官方招聘入口</h2>
+  <p>例如电力能源、银行金融、通信科技、建筑交通。选择后才会展开对应央国企招聘官网和公司官网。</p>
+</section>
+{% endif %}
 {% endblock %}

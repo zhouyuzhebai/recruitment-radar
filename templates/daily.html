@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>每日更新</h1>
+    <p>这里汇总最近一次链接复核和需要人工处理的入口。后续会接入定时任务和微信提醒。</p>
+  </div>
+  <form method="post" action="/verify/sources" class="inline-form">
+    <input type="hidden" name="limit" value="20">
+    <button class="primary" type="submit">手动复核 20 个源</button>
+  </form>
+</header>
+
+<section class="metric-grid source-metrics">
+  <div class="metric"><span>已复核公司</span><strong>{{ summary.checked }}</strong></div>
+  <div class="metric"><span>可访问</span><strong>{{ summary.ok }}</strong></div>
+  <div class="metric"><span>需复核</span><strong>{{ summary.warning }}</strong></div>
+  <div class="metric"><span>访问失败</span><strong>{{ summary.failed }}</strong></div>
+  <div class="metric"><span>待确认入口</span><strong>{{ summary.pending_jobs }}</strong></div>
+  <div class="metric"><span>开放招聘</span><strong>{{ summary.open_jobs }}</strong></div>
+</section>
+
+<section class="panel">
+  <h2>今日优先处理</h2>
+  {% for item in action_items %}
+    <div class="log-row">
+      <span class="check-badge {{ item.result }}">{{ item.result }}</span>
+      <strong>{{ item.company_name or "未知公司" }}</strong>
+      <p>{{ item.reason }}{% if item.final_url %}；最终地址：{{ item.final_url }}{% endif %}</p>
+      <small>{{ item.created_at }}</small>
+    </div>
+  {% else %}
+    <div class="empty">目前没有需要优先处理的异常链接。</div>
+  {% endfor %}
+</section>
+
+<section class="panel">
+  <h2>最近复核记录</h2>
+  {% for item in latest_checks %}
+    <div class="log-row">
+      <span class="check-badge {{ item.result }}">{{ item.result }}</span>
+      <strong>{{ item.company_name or "未知公司" }}</strong>
+      <p>{{ item.reason }}{% if item.final_url %}；最终地址：{{ item.final_url }}{% endif %}</p>
+      <small>{{ item.created_at }}</small>
+    </div>
+  {% else %}
+    <div class="empty">暂无复核记录。可以先在数据源管理页执行复核。</div>
+  {% endfor %}
+</section>
+{% endblock %}
